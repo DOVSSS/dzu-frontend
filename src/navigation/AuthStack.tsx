@@ -2,6 +2,7 @@ import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import LoginScreen from '../screens/LoginScreen';
 import RegisterScreen from '../screens/RegisterScreen';
+import SupportButton, { AUTH_SUPPORT_HINT } from '../components/SupportButton';
 import { COLORS } from '../constants/theme';
 
 // Типизация маршрутов AuthStack
@@ -33,7 +34,10 @@ export default function AuthStack() {
       <Stack.Screen
         name="Register"
         component={RegisterScreen}
-        options={{ title: 'Регистрация' }}
+        options={{
+          title: 'Регистрация',
+          headerRight: () => <SupportButton subtitle={AUTH_SUPPORT_HINT} />,
+        }}
       />
     </Stack.Navigator>
   );

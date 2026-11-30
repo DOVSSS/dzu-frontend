@@ -74,6 +74,7 @@ export default function CartScreen() {
   const queryClient = useQueryClient();
   const [address, setAddress] = useState(user?.address ?? '');
   const [comment, setComment] = useState('');
+  const [isPickup, setIsPickup] = useState(false);
   const [isOrdering, setIsOrdering] = useState(false);
 
   useEffect(() => {
@@ -95,14 +96,14 @@ export default function CartScreen() {
     staleTime: 60_000,
   });
 
-  const deliveryFee = settings?.deliveryFee ?? 0;
+  const deliveryFee = isPickup ? 0 : (settings?.deliveryFee ?? 0);
   const serviceFee = settings?.serviceFee ?? 0;
   const totalPrice = subtotal + deliveryFee + serviceFee;
   const isOpen = restaurant?.isOpen !== false;
 
   const handleOrder = async () => {
     if (!items.length || !restaurantId) return;
-    if (!address.trim()) {
+    if (!isPickup && !address.trim()) {
       Alert.alert('Адрес', 'Укажите адрес доставки');
       return;
     }
@@ -127,30 +128,41 @@ export default function CartScreen() {
       let deliveryLat: number | undefined;
       let deliveryLng: number | undefined;
 
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status === 'granted') {
-        try {
-          const location = await Location.getCurrentPositionAsync({
-            accuracy: Location.Accuracy.Balanced,
-          });
-          deliveryLat = location.coords.latitude;
-          deliveryLng = location.coords.longitude;
-        } catch {
-          // GPS timeout/error — continue without coordinates
+      if (!isPickup) {
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status === 'granted') {
+          try {
+            const location = await Location.getCurrentPositionAsync({
+              accuracy: Location.Accuracy.Balanced,
+            });
+            deliveryLat = location.coords.latitude;
+            deliveryLng = location.coords.longitude;
+          } catch {
+            // GPS timeout/error — continue without coordinates
+          }
         }
       }
 
       const order = await createOrder({
         items: items.map(i => ({ productId: i.productId, quantity: i.quantity })),
-        deliveryAddress: address.trim(),
         comment: comment.trim() || undefined,
-        ...(deliveryLat != null && deliveryLng != null ? { deliveryLat, deliveryLng } : {}),
+        ...(isPickup
+          ? { pickup: true }
+          : {
+              deliveryAddress: address.trim(),
+              ...(deliveryLat != null && deliveryLng != null ? { deliveryLat, deliveryLng } : {}),
+            }),
       });
 
       clear();
       setComment('');
       await queryClient.invalidateQueries({ queryKey: queryKeys.myOrders });
-      Alert.alert('Заказ оформлен', `Номер заказа: #${order.reference}`);
+      Alert.alert(
+        'Заказ оформлен',
+        isPickup
+          ? `Номер заказа: #${order.reference}\nМы сообщим, когда заказ будет готов — заберите его в ресторане.`
+          : `Номер заказа: #${order.reference}`,
+      );
     } catch (e: any) {
       const message = e?.response?.data?.message || e?.message || 'Не удалось оформить заказ';
       Alert.alert('Ошибка', Array.isArray(message) ? message[0] : message);
@@ -213,22 +225,59 @@ export default function CartScreen() {
         )}
         ListFooterComponent={
           <View style={styles.footer}>
-            <Text style={styles.fieldLabel}>Адрес доставки</Text>
-            <TextInput
-              style={[styles.input, styles.inputMultiline]}
-              value={address}
-              onChangeText={setAddress}
-              placeholder="ул. Пушкина, д. 1"
-              placeholderTextColor={COLORS.textMuted}
-              multiline
-            />
+            <View style={styles.modeSwitch}>
+              {([
+                { pickup: false, label: 'Доставка', icon: 'bicycle-outline' },
+                { pickup: true, label: 'Самовывоз', icon: 'walk-outline' },
+              ] as const).map(option => {
+                const active = isPickup === option.pickup;
+                return (
+                  <TouchableOpacity
+                    key={option.label}
+                    style={[styles.modeOption, active && styles.modeOptionActive]}
+                    onPress={() => setIsPickup(option.pickup)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                  >
+                    <Ionicons
+                      name={option.icon}
+                      size={18}
+                      color={active ? '#fff' : COLORS.text}
+                    />
+                    <Text style={[styles.modeText, active && styles.modeTextActive]}>
+                      {option.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            {isPickup ? (
+              <View style={styles.pickupNote}>
+                <Text style={styles.pickupNoteText}>
+                  Заберите заказ в ресторане «{restaurantName ?? 'Ресторан'}». Мы пришлём уведомление, когда он будет готов.
+                </Text>
+              </View>
+            ) : (
+              <>
+                <Text style={styles.fieldLabel}>Адрес доставки</Text>
+                <TextInput
+                  style={[styles.input, styles.inputMultiline]}
+                  value={address}
+                  onChangeText={setAddress}
+                  placeholder="ул. Пушкина, д. 1"
+                  placeholderTextColor={COLORS.textMuted}
+                  multiline
+                />
+              </>
+            )}
 
             <Text style={styles.fieldLabel}>Комментарий</Text>
             <TextInput
               style={[styles.input, styles.inputMultiline]}
               value={comment}
               onChangeText={setComment}
-              placeholder="Подъезд, домофон, пожелания…"
+              placeholder={isPickup ? 'Пожелания к заказу…' : 'Подъезд, домофон, пожелания…'}
               placeholderTextColor={COLORS.textMuted}
               multiline
             />
@@ -239,7 +288,7 @@ export default function CartScreen() {
                 <Text style={styles.summaryValue}>{subtotal} ₽</Text>
               </View>
               <View style={styles.summaryRow}>
-                <Text style={styles.summaryLabel}>Доставка</Text>
+                <Text style={styles.summaryLabel}>{isPickup ? 'Доставка (самовывоз)' : 'Доставка'}</Text>
                 <Text style={styles.summaryValue}>{deliveryFee} ₽</Text>
               </View>
               <View style={styles.summaryRow}>
@@ -337,6 +386,34 @@ const styles = StyleSheet.create({
   qtyText: { minWidth: 20, textAlign: 'center', fontWeight: '700', color: COLORS.text },
 
   footer: { marginTop: 8, gap: 6 },
+  modeSwitch: {
+    flexDirection: 'row',
+    backgroundColor: COLORS.card,
+    borderRadius: 12,
+    padding: 4,
+    gap: 4,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  modeOption: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: 9,
+  },
+  modeOptionActive: { backgroundColor: COLORS.primary },
+  modeText: { fontSize: 14, fontWeight: '600', color: COLORS.text },
+  modeTextActive: { color: '#fff' },
+  pickupNote: {
+    marginTop: 10,
+    backgroundColor: COLORS.primaryLight,
+    borderRadius: 12,
+    padding: 12,
+  },
+  pickupNoteText: { fontSize: 13, color: COLORS.text, lineHeight: 18 },
   fieldLabel: { fontSize: 13, color: COLORS.textSecondary, marginTop: 10, marginBottom: 4 },
   input: {
     backgroundColor: COLORS.card,

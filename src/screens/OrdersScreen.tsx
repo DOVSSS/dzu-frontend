@@ -1,7 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import {
   View, Text, FlatList, StyleSheet, ActivityIndicator,
-  TouchableOpacity, RefreshControl, Alert,
+  TouchableOpacity, RefreshControl, Alert, Linking,
 } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -10,6 +10,18 @@ import { COLORS, STATUS_MAP } from '../constants/theme';
 import { queryKeys } from '../query/keys';
 
 const ORDERS_POLL_MS = 10_000;
+
+function orderTitle(order: Order): string {
+  if (order.type === 'TAXI') return 'Такси';
+  const names = (order.restaurants ?? []).map(r => r.name).filter(Boolean);
+  return names.length > 0 ? names.join(', ') : 'Заказ';
+}
+
+function callPhone(phone: string) {
+  Linking.openURL(`tel:${phone.replace(/[^\d+]/g, '')}`).catch(() => {
+    Alert.alert('Не удалось позвонить', phone);
+  });
+}
 
 export default function OrdersScreen() {
   const isFocused = useIsFocused();
@@ -38,7 +50,7 @@ export default function OrdersScreen() {
   const handleCancel = (order: Order) => {
     Alert.alert(
       'Отменить заказ?',
-      `Заказ #${order.reference} будет отменён`,
+      `Заказ «${orderTitle(order)}» будет отменён`,
       [
         { text: 'Назад', style: 'cancel' },
         {
@@ -120,23 +132,37 @@ export default function OrdersScreen() {
         </View>
       }
       renderItem={({ item }) => {
-        const status = STATUS_MAP[item.status] ?? { label: item.status, color: COLORS.textMuted };
-        const isDelivering = item.status === 'DELIVERING';
         const isTaxi = item.type === 'TAXI';
+        const isPickup = item.type === 'PICKUP';
+        const baseStatus = STATUS_MAP[item.status] ?? { label: item.status, color: COLORS.textMuted };
+        const status = isPickup && item.status === 'READY'
+          ? { ...baseStatus, label: 'Готов — заберите' }
+          : isPickup && item.status === 'DELIVERED'
+            ? { ...baseStatus, label: 'Выдан' }
+            : baseStatus;
+        const isDelivering = item.status === 'DELIVERING';
         const canCancel = isTaxi
           ? (item.status === 'PENDING' || item.status === 'READY') && !item.courier
           : item.status === 'PENDING';
+        const restaurantPhones = isTaxi
+          ? []
+          : (item.restaurants ?? []).filter(r => !!r.phone);
 
         return (
           <View style={styles.card}>
             <View style={[styles.cardAccent, { backgroundColor: status.color }]} />
             <View style={styles.cardContent}>
               <View style={styles.cardHeader}>
-                <Text style={styles.reference}>#{item.reference}</Text>
+                <Text style={styles.reference} numberOfLines={2}>{orderTitle(item)}</Text>
                 <View style={styles.headerBadges}>
                   {isTaxi && (
                     <View style={styles.taxiBadge}>
                       <Text style={styles.taxiBadgeText}>🚕 Такси</Text>
+                    </View>
+                  )}
+                  {isPickup && (
+                    <View style={styles.pickupBadge}>
+                      <Text style={styles.pickupBadgeText}>🏃 Самовывоз</Text>
                     </View>
                   )}
                   <View style={[styles.badge, { backgroundColor: status.color + '18' }]}>
@@ -144,6 +170,20 @@ export default function OrdersScreen() {
                   </View>
                 </View>
               </View>
+
+              {restaurantPhones.map(r => (
+                <TouchableOpacity
+                  key={r.id}
+                  style={styles.restaurantPhone}
+                  onPress={() => callPhone(r.phone!)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Позвонить в ресторан ${r.name}`}
+                >
+                  <Text style={styles.restaurantPhoneText}>
+                    📞 {restaurantPhones.length > 1 ? `${r.name}: ` : ''}{r.phone}
+                  </Text>
+                </TouchableOpacity>
+              ))}
 
               {isTaxi ? (
                 <View style={styles.taxiAddresses}>
@@ -216,12 +256,25 @@ const styles = StyleSheet.create({
   cardAccent: { width: 4 },
   cardContent: { flex: 1, padding: 14 },
   cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
-  reference: { fontSize: 15, fontWeight: '700', color: COLORS.text },
+  reference: { fontSize: 15, fontWeight: '700', color: COLORS.text, flexShrink: 1, marginRight: 8 },
+  restaurantPhone: {
+    alignSelf: 'flex-start',
+    backgroundColor: COLORS.background,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    marginBottom: 10,
+  },
+  restaurantPhoneText: { fontSize: 14, fontWeight: '600', color: COLORS.primary },
   headerBadges: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
   taxiBadge: {
     backgroundColor: '#FEF3C7', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 20,
   },
   taxiBadgeText: { fontSize: 11, fontWeight: '700', color: '#92400E' },
+  pickupBadge: {
+    backgroundColor: '#E0F2FE', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 20,
+  },
+  pickupBadgeText: { fontSize: 11, fontWeight: '700', color: '#075985' },
   badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 },
   badgeText: { fontSize: 12, fontWeight: '600' },
   taxiAddresses: { marginBottom: 4 },

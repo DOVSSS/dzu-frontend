@@ -9,12 +9,11 @@ import {
   TextInput,
   ActivityIndicator,
   Alert,
-  Linking,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
-import { WHATSAPP_URL, TELEGRAM_URL } from '../constants/contacts';
+import SupportButton from './SupportButton';
 import { COLORS } from '../constants/theme';
 
 const LABEL = '#7A6E66';
@@ -25,7 +24,6 @@ const BORDER = '#F0E2D9';
 export default function HomeHeader() {
   const insets = useSafeAreaInsets();
   const { user, updateUser, requireAuth } = useAuth();
-  const [supportOpen, setSupportOpen] = useState(false);
   const [addressOpen, setAddressOpen] = useState(false);
   const [draftAddress, setDraftAddress] = useState(user?.address ?? '');
   const [saving, setSaving] = useState(false);
@@ -81,57 +79,8 @@ export default function HomeHeader() {
           </View>
         </TouchableOpacity>
 
-        <TouchableOpacity
-          style={styles.supportHit}
-          onPress={() => setSupportOpen(true)}
-          activeOpacity={0.7}
-          accessibilityLabel="Связаться с нами"
-        >
-          <View style={styles.supportBtn}>
-            <Ionicons name="headset-outline" size={22} color={ADDRESS} />
-          </View>
-        </TouchableOpacity>
+        <SupportButton />
       </View>
-
-      <Modal
-        visible={supportOpen}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setSupportOpen(false)}
-      >
-        <Pressable style={styles.sheetBackdrop} onPress={() => setSupportOpen(false)}>
-          <Pressable style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]} onPress={(e) => e.stopPropagation()}>
-            <View style={styles.sheetHandle} />
-            <Text style={styles.sheetTitle}>Связаться с нами</Text>
-
-            <TouchableOpacity
-              style={styles.sheetItem}
-              onPress={() => {
-                setSupportOpen(false);
-                Linking.openURL(WHATSAPP_URL);
-              }}
-              accessibilityLabel="WhatsApp"
-            >
-              <Ionicons name="chatbubble-ellipses-outline" size={22} color={ADDRESS} />
-              <Text style={styles.sheetItemText}>WhatsApp</Text>
-              <Ionicons name="chevron-forward" size={18} color={LABEL} />
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.sheetItem}
-              onPress={() => {
-                setSupportOpen(false);
-                Linking.openURL(TELEGRAM_URL);
-              }}
-              accessibilityLabel="Telegram"
-            >
-              <Ionicons name="paper-plane-outline" size={22} color={ADDRESS} />
-              <Text style={styles.sheetItemText}>Telegram</Text>
-              <Ionicons name="chevron-forward" size={18} color={LABEL} />
-            </TouchableOpacity>
-          </Pressable>
-        </Pressable>
-      </Modal>
 
       <Modal
         visible={addressOpen}
@@ -218,68 +167,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: ADDRESS,
   },
-  supportHit: {
-    width: 48,
-    height: 48,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  supportBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: COLORS.card,
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.1,
-    shadowRadius: 6,
-    elevation: 3,
-  },
-
-  sheetBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.4)',
-    justifyContent: 'flex-end',
-  },
-  sheet: {
-    backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
-    paddingHorizontal: 16,
-    paddingTop: 8,
-  },
-  sheetHandle: {
-    alignSelf: 'center',
-    width: 36,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: BORDER,
-    marginBottom: 12,
-  },
-  sheetTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: ADDRESS,
-    marginBottom: 8,
-  },
-  sheetItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    minHeight: 52,
-    paddingVertical: 8,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: BORDER,
-  },
-  sheetItemText: {
-    flex: 1,
-    fontSize: 16,
-    fontWeight: '500',
-    color: ADDRESS,
-  },
-
   modalBackdrop: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.4)',
