@@ -118,7 +118,12 @@ const ProductRow = memo(function ProductRow({
           <View style={styles.controlsOverlay}>
             {qty > 0 && (
               <>
-                <TouchableOpacity style={styles.controlBtn} onPress={() => onRemove(item.id)}>
+                <TouchableOpacity
+                  style={styles.controlBtn}
+                  onPress={() => onRemove(item.id)}
+                  hitSlop={8}
+                  accessibilityLabel="Убрать"
+                >
                   <Text style={styles.controlText}>−</Text>
                 </TouchableOpacity>
                 <View style={styles.qtyBadge}>
@@ -130,6 +135,8 @@ const ProductRow = memo(function ProductRow({
               <TouchableOpacity
                 style={[styles.controlBtn, styles.controlBtnPrimary]}
                 onPress={() => onAdd(item.id)}
+                hitSlop={8}
+                accessibilityLabel="Добавить"
               >
                 <Text style={[styles.controlText, { color: '#fff' }]}>+</Text>
               </TouchableOpacity>
@@ -554,26 +561,26 @@ const styles = StyleSheet.create({
   },
   priceBadgeText: { color: '#fff', fontWeight: '700', fontSize: 13 },
   controlsOverlay: {
-    position: 'absolute', bottom: 8, right: 8,
-    flexDirection: 'row', alignItems: 'center', gap: 4,
+    position: 'absolute', bottom: 6, right: 6, zIndex: 2,
+    flexDirection: 'row', alignItems: 'center', gap: 6,
   },
   qtyBadge: {
-    minWidth: 24, height: 24, borderRadius: 8,
+    minWidth: 28, height: 32, borderRadius: 10,
     backgroundColor: 'rgba(0,0,0,0.55)',
     justifyContent: 'center', alignItems: 'center',
     paddingHorizontal: 6,
   },
-  qtyBadgeText: { color: '#fff', fontSize: 12, fontWeight: '700' },
+  qtyBadgeText: { color: '#fff', fontSize: 14, fontWeight: '700' },
   cardBody: { height: CARD_BODY_HEIGHT, padding: 8, gap: 2 },
   productName: { fontSize: 13, fontWeight: '600', color: COLORS.text },
   productDescription: { fontSize: 11, color: COLORS.textMuted, lineHeight: 15 },
   controlBtn: {
-    width: 28, height: 28, borderRadius: 8,
+    width: 44, height: 44, borderRadius: 12,
     backgroundColor: 'rgba(0,0,0,0.45)',
     justifyContent: 'center', alignItems: 'center',
   },
   controlBtnPrimary: { backgroundColor: COLORS.primary },
-  controlText: { fontSize: 16, fontWeight: '700', color: '#fff', lineHeight: 18 },
+  controlText: { fontSize: 26, fontWeight: '700', color: '#fff', lineHeight: 28 },
 
   emptyIcon: { fontSize: 48, marginBottom: 8 },
   emptyText: { fontSize: 16, color: COLORS.textSecondary },
