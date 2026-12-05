@@ -9,7 +9,7 @@ import React, {
 } from 'react';
 import type { User, AuthResponse } from '../types/api.types';
 import type { AuthContextType } from './auth.types';
-import { loginRequest, registerRequest } from '../services/authService';
+import { checkPhoneCallRequest, loginRequest, verifyPhoneCodeRequest } from '../services/authService';
 import { TokenManager } from '../services/tokenManager';
 import { registerForPushNotifications } from '../utils/notifications';
 import api from '../services/api';
@@ -45,13 +45,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     initAuth();
   }, []);
 
-  const applyAuthResponse = useCallback(async (data: AuthResponse): Promise<void> => {
+  const applyAuthResponse = useCallback(async (
+    data: AuthResponse,
+    keepModalOpen = false,
+  ): Promise<void> => {
     await TokenManager.setToken(data.accessToken);
     await TokenManager.setRefreshToken(data.refreshToken);
     await TokenManager.setUser(data.user);
     setToken(data.accessToken);
     setUser(data.user);
-    closeAuthModal();
+    if (!keepModalOpen) closeAuthModal();
 
     const pushToken = await registerForPushNotifications();
     if (pushToken) {
@@ -67,15 +70,26 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     await applyAuthResponse(data);
   }, [applyAuthResponse]);
 
-  const register = useCallback(async (
-    name: string,
-    email: string,
-    password: string,
+  const loginWithPhone = useCallback(async (
     phone: string,
-    address: string,
-  ): Promise<void> => {
-    const data = await registerRequest({ name, email, password, phone, address });
-    await applyAuthResponse(data);
+    code: string,
+  ): Promise<{ needsName: boolean }> => {
+    const data = await verifyPhoneCodeRequest(phone, code);
+    const needsName = !data.user.name?.trim();
+    await applyAuthResponse(data, needsName);
+    return { needsName };
+  }, [applyAuthResponse]);
+
+  const checkPhoneCall = useCallback(async (
+    phone: string,
+    token: string,
+  ): Promise<{ needsName: boolean } | null> => {
+    const res = await checkPhoneCallRequest(phone, token);
+    if (res.status !== 'ok') return null;
+    const { status: _status, ...data } = res;
+    const needsName = !data.user.name?.trim();
+    await applyAuthResponse(data, needsName);
+    return { needsName };
   }, [applyAuthResponse]);
 
   const logout = useCallback(async (): Promise<void> => {
@@ -115,7 +129,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     token,
     isLoading,
     login,
-    register,
+    loginWithPhone,
+    checkPhoneCall,
     logout,
     updateUser,
     requireAuth,
@@ -125,7 +140,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     token,
     isLoading,
     login,
-    register,
+    loginWithPhone,
+    checkPhoneCall,
     logout,
     updateUser,
     requireAuth,

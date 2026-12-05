@@ -35,8 +35,22 @@ export default function TaxiOrderScreen({ navigation }: { navigation: { goBack: 
   }, [user?.address]);
 
   const tripPrice = settings.taxiFee ?? DEFAULT_SETTINGS.taxiFee;
+  const taxiAvailable = settings.taxiIsOpen !== false;
+  const taxiSchedule =
+    settings.taxiOpenTime && settings.taxiCloseTime
+      ? `${settings.taxiOpenTime}–${settings.taxiCloseTime} (МСК)`
+      : null;
 
   const handleOrder = async () => {
+    if (!taxiAvailable) {
+      Alert.alert(
+        'Такси недоступно',
+        taxiSchedule
+          ? `Заказ такси принимается с ${settings.taxiOpenTime} до ${settings.taxiCloseTime} (МСК).`
+          : 'Сейчас нельзя оформить заказ такси.',
+      );
+      return;
+    }
     if (!pickupAddress.trim()) {
       Alert.alert('Ошибка', 'Укажите адрес подачи');
       return;
@@ -90,6 +104,17 @@ export default function TaxiOrderScreen({ navigation }: { navigation: { goBack: 
         Укажите откуда и куда поедете.
       </Text>
 
+      {!taxiAvailable && (
+        <View style={styles.closedBanner}>
+          <Text style={styles.closedBannerTitle}>Такси сейчас не работает</Text>
+          <Text style={styles.closedBannerSubtitle}>
+            {taxiSchedule
+              ? `Приём заказов: ${taxiSchedule}`
+              : 'Попробуйте позже'}
+          </Text>
+        </View>
+      )}
+
       <Text style={styles.label}>Адрес подачи (откуда)</Text>
       <TextInput
         style={[styles.input, styles.inputMultiline]}
@@ -126,13 +151,15 @@ export default function TaxiOrderScreen({ navigation }: { navigation: { goBack: 
       />
 
       <TouchableOpacity
-        style={[styles.btn, isSubmitting && styles.btnDisabled]}
+        style={[styles.btn, (isSubmitting || !taxiAvailable) && styles.btnDisabled]}
         onPress={handleOrder}
-        disabled={isSubmitting}
+        disabled={isSubmitting || !taxiAvailable}
       >
         {isSubmitting
           ? <ActivityIndicator color="#fff" />
-          : <Text style={styles.btnText}>Заказать такси</Text>
+          : <Text style={styles.btnText}>
+              {taxiAvailable ? 'Заказать такси' : 'Такси закрыто'}
+            </Text>
         }
       </TouchableOpacity>
     </ScrollView>
@@ -143,6 +170,16 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
   content: { padding: 16, paddingBottom: 32 },
   lead: { fontSize: 14, color: COLORS.textSecondary, marginBottom: 16, lineHeight: 20 },
+  closedBanner: {
+    backgroundColor: '#FEF2F2',
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: '#FECACA',
+  },
+  closedBannerTitle: { fontSize: 15, fontWeight: '700', color: '#B91C1C', marginBottom: 4 },
+  closedBannerSubtitle: { fontSize: 13, color: '#7F1D1D', lineHeight: 18 },
   label: { fontSize: 13, color: COLORS.textSecondary, marginBottom: 4, marginTop: 12 },
   input: {
     backgroundColor: COLORS.card, borderRadius: 12,

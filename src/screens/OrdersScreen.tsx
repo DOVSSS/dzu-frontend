@@ -134,12 +134,17 @@ export default function OrdersScreen() {
       renderItem={({ item }) => {
         const isTaxi = item.type === 'TAXI';
         const isPickup = item.type === 'PICKUP';
+        const isDineIn = item.type === 'DINE_IN';
         const baseStatus = STATUS_MAP[item.status] ?? { label: item.status, color: COLORS.textMuted };
-        const status = isPickup && item.status === 'READY'
-          ? { ...baseStatus, label: 'Готов — заберите' }
-          : isPickup && item.status === 'DELIVERED'
-            ? { ...baseStatus, label: 'Выдан' }
-            : baseStatus;
+        const status = isDineIn && item.status === 'READY'
+          ? { ...baseStatus, label: 'Готов — в зал' }
+          : isDineIn && item.status === 'DELIVERED'
+            ? { ...baseStatus, label: 'Подан' }
+            : isPickup && item.status === 'READY'
+              ? { ...baseStatus, label: 'Готов — заберите' }
+              : isPickup && item.status === 'DELIVERED'
+                ? { ...baseStatus, label: 'Выдан' }
+                : baseStatus;
         const isDelivering = item.status === 'DELIVERING';
         const canCancel = isTaxi
           ? (item.status === 'PENDING' || item.status === 'READY') && !item.courier
@@ -163,6 +168,11 @@ export default function OrdersScreen() {
                   {isPickup && (
                     <View style={styles.pickupBadge}>
                       <Text style={styles.pickupBadgeText}>🏃 Самовывоз</Text>
+                    </View>
+                  )}
+                  {isDineIn && (
+                    <View style={styles.pickupBadge}>
+                      <Text style={styles.pickupBadgeText}>🍽️ В зал</Text>
                     </View>
                   )}
                   <View style={[styles.badge, { backgroundColor: status.color + '18' }]}>

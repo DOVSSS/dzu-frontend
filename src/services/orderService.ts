@@ -6,7 +6,7 @@ export type CartItem = {
   quantity: number;
 };
 
-export type OrderType = 'FOOD' | 'TAXI' | 'PICKUP';
+export type OrderType = 'FOOD' | 'TAXI' | 'PICKUP' | 'DINE_IN';
 
 export type CreateOrderPayload = {
   items: CartItem[];
@@ -15,6 +15,7 @@ export type CreateOrderPayload = {
   deliveryLat?: number;
   deliveryLng?: number;
   pickup?: boolean;
+  dineIn?: boolean;
 };
 
 export type CreateTaxiOrderPayload = {

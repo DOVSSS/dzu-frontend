@@ -102,19 +102,28 @@ export interface LoginRequest {
   password: string;
 }
 
-export interface RegisterRequest {
-  name: string;
-  email: string;
-  password: string;
-  phone: string;
-  address: string;
-}
-
 export interface AuthResponse {
   user: User;
   accessToken: string;   // ← было token
   refreshToken: string;  // ← добавляем
 }
+
+export type PhoneCodeMode = 'sms' | 'call' | 'callcheck';
+
+export interface SendPhoneCodeResponse {
+  mode: PhoneCodeMode;
+  resendIn: number;
+  /** Только для callcheck: пользователь звонит на callPhone со своего номера. */
+  token?: string;
+  callPhone?: string;
+  callPhonePretty?: string;
+  callPhone2?: string;
+  callPhone2Pretty?: string;
+}
+
+export type CheckPhoneCallResponse =
+  | { status: 'pending' }
+  | ({ status: 'ok' } & AuthResponse);
 
 
 export interface CreateOrderItemRequest {

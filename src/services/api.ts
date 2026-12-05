@@ -73,7 +73,6 @@ api.interceptors.response.use(
       try {
         const oldAccessToken = TokenManager.getToken();
 
-        // Бэкенд требует старый (пусть даже просроченный) accessToken в заголовке
         const response = await axios.post(
           `${API_URL}/api/auth/login/access-token`,
           { refreshToken },

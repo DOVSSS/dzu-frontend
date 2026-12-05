@@ -70,11 +70,12 @@ export default function CartScreen() {
     removeItem,
     clear,
   } = useCart();
-  const { user, requireAuth } = useAuth();
+  const { user, requireAuth, updateUser } = useAuth();
   const queryClient = useQueryClient();
   const [address, setAddress] = useState(user?.address ?? '');
   const [comment, setComment] = useState('');
-  const [isPickup, setIsPickup] = useState(false);
+  type FulfillmentMode = 'delivery' | 'pickup' | 'dine_in';
+  const [fulfillment, setFulfillment] = useState<FulfillmentMode>('delivery');
   const [isOrdering, setIsOrdering] = useState(false);
 
   useEffect(() => {
@@ -96,14 +97,15 @@ export default function CartScreen() {
     staleTime: 60_000,
   });
 
-  const deliveryFee = isPickup ? 0 : (settings?.deliveryFee ?? 0);
+  const isSelfService = fulfillment !== 'delivery';
+  const deliveryFee = isSelfService ? 0 : (settings?.deliveryFee ?? 0);
   const serviceFee = settings?.serviceFee ?? 0;
   const totalPrice = subtotal + deliveryFee + serviceFee;
   const isOpen = restaurant?.isOpen !== false;
 
   const handleOrder = async () => {
     if (!items.length || !restaurantId) return;
-    if (!isPickup && !address.trim()) {
+    if (fulfillment === 'delivery' && !address.trim()) {
       Alert.alert('Адрес', 'Укажите адрес доставки');
       return;
     }
@@ -128,7 +130,7 @@ export default function CartScreen() {
       let deliveryLat: number | undefined;
       let deliveryLng: number | undefined;
 
-      if (!isPickup) {
+      if (fulfillment === 'delivery') {
         const { status } = await Location.requestForegroundPermissionsAsync();
         if (status === 'granted') {
           try {
@@ -146,22 +148,29 @@ export default function CartScreen() {
       const order = await createOrder({
         items: items.map(i => ({ productId: i.productId, quantity: i.quantity })),
         comment: comment.trim() || undefined,
-        ...(isPickup
+        ...(fulfillment === 'pickup'
           ? { pickup: true }
-          : {
-              deliveryAddress: address.trim(),
-              ...(deliveryLat != null && deliveryLng != null ? { deliveryLat, deliveryLng } : {}),
-            }),
+          : fulfillment === 'dine_in'
+            ? { dineIn: true }
+            : {
+                deliveryAddress: address.trim(),
+                ...(deliveryLat != null && deliveryLng != null ? { deliveryLat, deliveryLng } : {}),
+              }),
       });
 
       clear();
       setComment('');
+      if (fulfillment === 'delivery' && user && !user.address?.trim()) {
+        updateUser({ address: address.trim() }).catch(() => {});
+      }
       await queryClient.invalidateQueries({ queryKey: queryKeys.myOrders });
       Alert.alert(
         'Заказ оформлен',
-        isPickup
+        fulfillment === 'pickup'
           ? `Номер заказа: #${order.reference}\nМы сообщим, когда заказ будет готов — заберите его в ресторане.`
-          : `Номер заказа: #${order.reference}`,
+          : fulfillment === 'dine_in'
+            ? `Номер заказа: #${order.reference}\nМы сообщим, когда заказ будет готов к подаче в зале.`
+            : `Номер заказа: #${order.reference}`,
       );
     } catch (e: any) {
       const message = e?.response?.data?.message || e?.message || 'Не удалось оформить заказ';
@@ -227,15 +236,16 @@ export default function CartScreen() {
           <View style={styles.footer}>
             <View style={styles.modeSwitch}>
               {([
-                { pickup: false, label: 'Доставка', icon: 'bicycle-outline' },
-                { pickup: true, label: 'Самовывоз', icon: 'walk-outline' },
-              ] as const).map(option => {
-                const active = isPickup === option.pickup;
+                { mode: 'delivery' as const, label: 'Доставка', icon: 'bicycle-outline' },
+                { mode: 'pickup' as const, label: 'Самовывоз', icon: 'walk-outline' },
+                { mode: 'dine_in' as const, label: 'В зал', icon: 'restaurant-outline' },
+              ]).map(option => {
+                const active = fulfillment === option.mode;
                 return (
                   <TouchableOpacity
                     key={option.label}
                     style={[styles.modeOption, active && styles.modeOptionActive]}
-                    onPress={() => setIsPickup(option.pickup)}
+                    onPress={() => setFulfillment(option.mode)}
                     accessibilityRole="button"
                     accessibilityState={{ selected: active }}
                   >
@@ -252,10 +262,16 @@ export default function CartScreen() {
               })}
             </View>
 
-            {isPickup ? (
+            {fulfillment === 'pickup' ? (
               <View style={styles.pickupNote}>
                 <Text style={styles.pickupNoteText}>
                   Заберите заказ в ресторане «{restaurantName ?? 'Ресторан'}». Мы пришлём уведомление, когда он будет готов.
+                </Text>
+              </View>
+            ) : fulfillment === 'dine_in' ? (
+              <View style={styles.pickupNote}>
+                <Text style={styles.pickupNoteText}>
+                  Заказ для подачи в зале ресторана «{restaurantName ?? 'Ресторан'}». Мы пришлём уведомление, когда блюда будут готовы.
                 </Text>
               </View>
             ) : (
@@ -277,7 +293,7 @@ export default function CartScreen() {
               style={[styles.input, styles.inputMultiline]}
               value={comment}
               onChangeText={setComment}
-              placeholder={isPickup ? 'Пожелания к заказу…' : 'Подъезд, домофон, пожелания…'}
+              placeholder={isSelfService ? 'Пожелания к заказу…' : 'Подъезд, домофон, пожелания…'}
               placeholderTextColor={COLORS.textMuted}
               multiline
             />
@@ -288,7 +304,13 @@ export default function CartScreen() {
                 <Text style={styles.summaryValue}>{subtotal} ₽</Text>
               </View>
               <View style={styles.summaryRow}>
-                <Text style={styles.summaryLabel}>{isPickup ? 'Доставка (самовывоз)' : 'Доставка'}</Text>
+                <Text style={styles.summaryLabel}>
+                  {fulfillment === 'pickup'
+                    ? 'Доставка (самовывоз)'
+                    : fulfillment === 'dine_in'
+                      ? 'Доставка (в зал)'
+                      : 'Доставка'}
+                </Text>
                 <Text style={styles.summaryValue}>{deliveryFee} ₽</Text>
               </View>
               <View style={styles.summaryRow}>
@@ -405,7 +427,7 @@ const styles = StyleSheet.create({
     borderRadius: 9,
   },
   modeOptionActive: { backgroundColor: COLORS.primary },
-  modeText: { fontSize: 14, fontWeight: '600', color: COLORS.text },
+  modeText: { fontSize: 12, fontWeight: '600', color: COLORS.text },
   modeTextActive: { color: '#fff' },
   pickupNote: {
     marginTop: 10,

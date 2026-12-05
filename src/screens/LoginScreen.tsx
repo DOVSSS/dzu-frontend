@@ -3,13 +3,10 @@ import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
   ActivityIndicator, KeyboardAvoidingView, Platform, StatusBar,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
-import SupportButton, { AUTH_SUPPORT_HINT } from '../components/SupportButton';
 import { COLORS } from '../constants/theme';
 
 export default function LoginScreen({ navigation }: any) {
-  const insets = useSafeAreaInsets();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -45,10 +42,6 @@ export default function LoginScreen({ navigation }: any) {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <StatusBar barStyle="dark-content" />
-      <SupportButton
-        style={[styles.support, { top: insets.top + 8 }]}
-        subtitle={AUTH_SUPPORT_HINT}
-      />
       <View style={styles.inner}>
 
         {/* Шапка */}
@@ -56,8 +49,8 @@ export default function LoginScreen({ navigation }: any) {
           <View style={styles.logoBox}>
             <Text style={styles.logoEmoji}>🛵</Text>
           </View>
-          <Text style={styles.title}>Добро пожаловать</Text>
-          <Text style={styles.subtitle}>Войдите чтобы сделать заказ</Text>
+          <Text style={styles.title}>Вход по email</Text>
+          <Text style={styles.subtitle}>Для аккаунтов, созданных по email</Text>
         </View>
 
         {/* Форма */}
@@ -106,8 +99,8 @@ export default function LoginScreen({ navigation }: any) {
             }
           </TouchableOpacity>
 
-          <TouchableOpacity onPress={() => navigation.navigate('Register')} disabled={isLoading}>
-            <Text style={styles.link}>Нет аккаунта? <Text style={styles.linkBold}>Зарегистрироваться</Text></Text>
+          <TouchableOpacity onPress={() => navigation.goBack()} disabled={isLoading}>
+            <Text style={styles.link}>Нет аккаунта? <Text style={styles.linkBold}>Войти по номеру телефона</Text></Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -117,7 +110,6 @@ export default function LoginScreen({ navigation }: any) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
-  support: { position: 'absolute', right: 12, zIndex: 1 },
   inner: { flex: 1, justifyContent: 'center', paddingHorizontal: 24 },
   header: { alignItems: 'center', marginBottom: 32 },
   logoBox: {

@@ -48,8 +48,8 @@ const handleDeleteAccount = () => {
 
 
   const handleSave = async () => {
-    if (!address.trim()) {
-      Alert.alert('Ошибка', 'Адрес не может быть пустым');
+    if (!name.trim()) {
+      Alert.alert('Ошибка', 'Имя не может быть пустым');
       return;
     }
     try {
