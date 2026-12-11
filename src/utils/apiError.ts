@@ -34,7 +34,7 @@ export function getApiErrorMessage(error: unknown, fallback: string): string {
   }
 
   if (!err.response || err.message === 'Network Error') {
-    return 'Нет связи с сервером. Откройте в браузере: delivery-backend-alichan25.msk1.amvera.tech/api/health';
+    return 'Нет связи с сервером. Откройте в браузере: api.dzud.ru/api/health';
   }
 
   if (err.message?.trim()) {
