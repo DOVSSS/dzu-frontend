@@ -10,6 +10,8 @@ import type { Product, Category } from '../types/api.types';
 import { getRestaurantById } from '../services/restaurantService';
 import { queryKeys } from '../query/keys';
 import { COLORS } from '../constants/theme';
+import { Ionicons } from '@expo/vector-icons';
+import { openInMaps } from '../utils/openInMaps';
 import { useCart } from '../context/CartContext';
 const SCREEN_WIDTH = Dimensions.get('window').width;
 const LIST_PADDING = 16;
@@ -375,7 +377,19 @@ export default function RestaurantScreen({ route }: Props) {
     <View style={styles.container}>
       <View style={styles.menuStickyHeader}>
         <View style={styles.listHeader}>
-          <Text style={styles.header}>{restaurantData.name}</Text>
+          <View style={styles.titleRow}>
+            <Text style={styles.header}>{restaurantData.name}</Text>
+            {restaurantData.lat != null && restaurantData.lng != null && (
+              <TouchableOpacity
+                style={styles.mapPin}
+                onPress={() => openInMaps(restaurantData.lat!, restaurantData.lng!, restaurantData.name)}
+                accessibilityRole="button"
+                accessibilityLabel={`Ресторан ${restaurantData.name} на карте`}
+              >
+                <Ionicons name="location" size={22} color={COLORS.primary} />
+              </TouchableOpacity>
+            )}
+          </View>
           <Text style={styles.subheader}>{products.length} позиций в меню</Text>
         </View>
 
@@ -473,7 +487,9 @@ const styles = StyleSheet.create({
   },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   listHeader: { marginBottom: 12 },
-  header: { fontSize: 22, fontWeight: '700', color: COLORS.text },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  header: { flex: 1, fontSize: 22, fontWeight: '700', color: COLORS.text },
+  mapPin: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   subheader: { fontSize: 13, color: COLORS.textSecondary, marginTop: 2 },
   closedBanner: {
     backgroundColor: '#fff3e0',

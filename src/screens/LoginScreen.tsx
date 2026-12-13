@@ -50,7 +50,7 @@ export default function LoginScreen({ navigation }: any) {
             <Text style={styles.logoEmoji}>🛵</Text>
           </View>
           <Text style={styles.title}>Вход по email</Text>
-          <Text style={styles.subtitle}>Для аккаунтов, созданных по email</Text>
+          <Text style={styles.subtitle}>Если не получилось войти по номеру телефона</Text>
         </View>
 
         {/* Форма */}
@@ -99,8 +99,12 @@ export default function LoginScreen({ navigation }: any) {
             }
           </TouchableOpacity>
 
-          <TouchableOpacity onPress={() => navigation.goBack()} disabled={isLoading}>
-            <Text style={styles.link}>Нет аккаунта? <Text style={styles.linkBold}>Войти по номеру телефона</Text></Text>
+          <TouchableOpacity onPress={() => navigation.navigate('Register')} disabled={isLoading}>
+            <Text style={styles.link}>Нет аккаунта? <Text style={styles.linkBold}>Зарегистрироваться</Text></Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity onPress={() => navigation.navigate('PhoneLogin')} disabled={isLoading}>
+            <Text style={styles.link}>Войти по номеру телефона</Text>
           </TouchableOpacity>
         </View>
       </View>

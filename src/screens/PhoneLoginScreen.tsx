@@ -27,14 +27,17 @@ function nationalDigits(input: string, prev: string): string {
   return digits.slice(0, 10);
 }
 
-function formatPhone(digits: string): string {
-  const d = digits;
-  let out = '+7';
-  if (d.length > 0) out += ' ' + d.slice(0, 3);
+/** 10 цифр без кода страны: «900 123-45-67». */
+function formatLocal(d: string): string {
+  let out = d.slice(0, 3);
   if (d.length > 3) out += ' ' + d.slice(3, 6);
   if (d.length > 6) out += '-' + d.slice(6, 8);
   if (d.length > 8) out += '-' + d.slice(8, 10);
   return out;
+}
+
+function formatPhone(digits: string): string {
+  return digits ? `+7 ${formatLocal(digits)}` : '+7';
 }
 
 function errorMessage(e: any): string {
@@ -219,19 +222,22 @@ export default function PhoneLoginScreen({ navigation }: any) {
         {step === 'phone' && (
           <>
             <Text style={styles.label}>Телефон</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="+7 900 000-00-00"
-              placeholderTextColor={COLORS.textMuted}
-              value={digits ? formatPhone(digits) : ''}
-              onChangeText={t => { setDigits(prev => nationalDigits(t, prev)); setError(''); }}
-              keyboardType="phone-pad"
-              textContentType="telephoneNumber"
-              autoComplete="tel"
-              autoFocus
-              editable={!isLoading}
-              accessibilityLabel="Номер телефона"
-            />
+            <View style={styles.phoneField}>
+              <Text style={styles.phonePrefix}>+7</Text>
+              <TextInput
+                style={styles.phoneInput}
+                placeholder="900 000-00-00"
+                placeholderTextColor={COLORS.textMuted}
+                value={formatLocal(digits)}
+                onChangeText={t => { setDigits(prev => nationalDigits(t, prev)); setError(''); }}
+                keyboardType="phone-pad"
+                textContentType="telephoneNumber"
+                autoComplete="tel"
+                autoFocus
+                editable={!isLoading}
+                accessibilityLabel="Номер телефона после +7"
+              />
+            </View>
             <PrimaryButton
               label="Продолжить"
               onPress={sendCode}
@@ -246,7 +252,8 @@ export default function PhoneLoginScreen({ navigation }: any) {
               style={styles.linkHit}
             >
               <Text style={styles.link}>
-                Входили по email? <Text style={styles.linkBold}>Войти по email</Text>
+                Не получается по номеру?{'\n'}
+                <Text style={styles.linkBold}>Войти или зарегистрироваться по email</Text>
               </Text>
             </Pressable>
           </>
@@ -449,6 +456,18 @@ const styles = StyleSheet.create({
     height: 56, borderWidth: 1.5, borderColor: COLORS.border,
     borderRadius: 16, paddingHorizontal: 16, fontSize: 20, fontWeight: '700',
     color: SECTION_COLORS.title, backgroundColor: COLORS.card, marginBottom: 16,
+  },
+  phoneField: {
+    flexDirection: 'row', alignItems: 'center',
+    height: 56, borderWidth: 1.5, borderColor: COLORS.border,
+    borderRadius: 16, paddingHorizontal: 16, backgroundColor: COLORS.card, marginBottom: 16,
+  },
+  phonePrefix: {
+    fontSize: 20, fontWeight: '700', color: SECTION_COLORS.title, marginRight: 8,
+  },
+  phoneInput: {
+    flex: 1, height: '100%', fontSize: 20, fontWeight: '700',
+    color: SECTION_COLORS.title, padding: 0,
   },
   codeInput: { textAlign: 'center', fontSize: 28, letterSpacing: 10 },
   callPlate: {

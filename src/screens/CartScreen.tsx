@@ -239,7 +239,7 @@ export default function CartScreen() {
                 { mode: 'delivery' as const, label: 'Доставка', icon: 'bicycle-outline' },
                 { mode: 'pickup' as const, label: 'Самовывоз', icon: 'walk-outline' },
                 { mode: 'dine_in' as const, label: 'В зал', icon: 'restaurant-outline' },
-              ]).map(option => {
+              ] satisfies { mode: string; label: string; icon: keyof typeof Ionicons.glyphMap }[]).map(option => {
                 const active = fulfillment === option.mode;
                 return (
                   <TouchableOpacity

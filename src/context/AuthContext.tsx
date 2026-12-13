@@ -9,7 +9,7 @@ import React, {
 } from 'react';
 import type { User, AuthResponse } from '../types/api.types';
 import type { AuthContextType } from './auth.types';
-import { checkPhoneCallRequest, loginRequest, verifyPhoneCodeRequest } from '../services/authService';
+import { checkPhoneCallRequest, loginRequest, registerRequest, verifyPhoneCodeRequest } from '../services/authService';
 import { TokenManager } from '../services/tokenManager';
 import { registerForPushNotifications } from '../utils/notifications';
 import api from '../services/api';
@@ -67,6 +67,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const login = useCallback(async (email: string, password: string): Promise<void> => {
     const data = await loginRequest({ email, password });
+    await applyAuthResponse(data);
+  }, [applyAuthResponse]);
+
+  const register = useCallback(async (
+    name: string,
+    email: string,
+    password: string,
+    phone: string,
+  ): Promise<void> => {
+    const data = await registerRequest({ name, email, password, phone });
     await applyAuthResponse(data);
   }, [applyAuthResponse]);
 
@@ -129,6 +139,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     token,
     isLoading,
     login,
+    register,
     loginWithPhone,
     checkPhoneCall,
     logout,
@@ -140,6 +151,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     token,
     isLoading,
     login,
+    register,
     loginWithPhone,
     checkPhoneCall,
     logout,

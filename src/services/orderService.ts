@@ -40,6 +40,8 @@ export type OrderRestaurant = {
   id: string;
   name: string;
   phone: string | null;
+  lat?: number | null;
+  lng?: number | null;
 };
 
 export type Order = {

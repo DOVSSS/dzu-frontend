@@ -2,6 +2,7 @@ import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import PhoneLoginScreen from '../screens/PhoneLoginScreen';
 import LoginScreen from '../screens/LoginScreen';
+import RegisterScreen from '../screens/RegisterScreen';
 import SupportButton, { AUTH_SUPPORT_HINT } from '../components/SupportButton';
 import { COLORS } from '../constants/theme';
 
@@ -9,6 +10,7 @@ import { COLORS } from '../constants/theme';
 export type AuthStackParamList = {
   PhoneLogin: undefined;
   Login: undefined;
+  Register: undefined;
 };
 
 const Stack = createNativeStackNavigator<AuthStackParamList>();
@@ -36,6 +38,14 @@ export default function AuthStack() {
         component={LoginScreen}
         options={{
           title: 'Вход по email',
+          headerRight: () => <SupportButton subtitle={AUTH_SUPPORT_HINT} />,
+        }}
+      />
+      <Stack.Screen
+        name="Register"
+        component={RegisterScreen}
+        options={{
+          title: 'Регистрация по email',
           headerRight: () => <SupportButton subtitle={AUTH_SUPPORT_HINT} />,
         }}
       />

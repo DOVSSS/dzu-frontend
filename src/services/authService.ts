@@ -1,6 +1,7 @@
 import apiClient from './api';
 import {
   LoginRequest,
+  RegisterRequest,
   AuthResponse,
   CheckPhoneCallResponse,
   SendPhoneCodeResponse,
@@ -15,6 +16,15 @@ export const loginRequest = async (
 ): Promise<AuthResponse> => {
   const response = await apiClient.post<AuthResponse>('/auth/login', data);
   
+  return response.data;
+};
+
+// --- Register ---
+// POST /auth/register — запасной вариант, если вход по телефону не получается
+export const registerRequest = async (
+  data: RegisterRequest,
+): Promise<AuthResponse> => {
+  const response = await apiClient.post<AuthResponse>('/auth/register', data);
   return response.data;
 };
 

@@ -18,6 +18,8 @@ export interface Restaurant {
   name: string;
   slug: string;
   image: string;
+  lat?: number | null;
+  lng?: number | null;
   createdAt: string;
   updatedAt: string;
   openTime?: string | null;
@@ -100,6 +102,13 @@ export interface Order {
 export interface LoginRequest {
   email: string;
   password: string;
+}
+
+export interface RegisterRequest {
+  name: string;
+  email: string;
+  password: string;
+  phone: string;
 }
 
 export interface AuthResponse {

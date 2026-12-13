@@ -7,6 +7,8 @@ import { useIsFocused } from '@react-navigation/native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getMyOrders, cancelOrder, Order } from '../services/orderService';
 import { COLORS, STATUS_MAP } from '../constants/theme';
+import { Ionicons } from '@expo/vector-icons';
+import { openInMaps } from '../utils/openInMaps';
 import { queryKeys } from '../query/keys';
 
 const ORDERS_POLL_MS = 10_000;
@@ -152,6 +154,9 @@ export default function OrdersScreen() {
         const restaurantPhones = isTaxi
           ? []
           : (item.restaurants ?? []).filter(r => !!r.phone);
+        const restaurantPlaces = isTaxi
+          ? []
+          : (item.restaurants ?? []).filter(r => r.lat != null && r.lng != null);
 
         return (
           <View style={styles.card}>
@@ -180,6 +185,21 @@ export default function OrdersScreen() {
                   </View>
                 </View>
               </View>
+
+              {restaurantPlaces.map(r => (
+                <TouchableOpacity
+                  key={`map-${r.id}`}
+                  style={styles.restaurantPhone}
+                  onPress={() => openInMaps(r.lat!, r.lng!, r.name)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Ресторан ${r.name} на карте`}
+                >
+                  <Ionicons name="location" size={16} color={COLORS.primary} />
+                  <Text style={styles.restaurantPhoneText}>
+                    {restaurantPlaces.length > 1 ? `${r.name} на карте` : 'Ресторан на карте'}
+                  </Text>
+                </TouchableOpacity>
+              ))}
 
               {restaurantPhones.map(r => (
                 <TouchableOpacity
@@ -269,11 +289,15 @@ const styles = StyleSheet.create({
   reference: { fontSize: 15, fontWeight: '700', color: COLORS.text, flexShrink: 1, marginRight: 8 },
   restaurantPhone: {
     alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     backgroundColor: COLORS.background,
     borderRadius: 8,
     paddingHorizontal: 10,
-    paddingVertical: 6,
+    paddingVertical: 8,
     marginBottom: 10,
+    minHeight: 44,
   },
   restaurantPhoneText: { fontSize: 14, fontWeight: '600', color: COLORS.primary },
   headerBadges: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
