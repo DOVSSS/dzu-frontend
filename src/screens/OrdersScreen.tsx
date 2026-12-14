@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { getMyOrders, cancelOrder, Order } from '../services/orderService';
+import { getMyOrders, cancelOrder, rateOrder, Order } from '../services/orderService';
 import { COLORS, STATUS_MAP } from '../constants/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { openInMaps } from '../utils/openInMaps';
@@ -29,6 +29,7 @@ export default function OrdersScreen() {
   const isFocused = useIsFocused();
   const queryClient = useQueryClient();
   const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const [ratingId, setRatingId] = useState<string | null>(null);
 
   const {
     data: orders = [],
@@ -79,6 +80,26 @@ export default function OrdersScreen() {
         },
       ],
     );
+  };
+
+  const handleRate = async (order: Order, rating: number) => {
+    try {
+      setRatingId(order.id);
+      const updated = await rateOrder(order.id, rating);
+      queryClient.setQueryData<Order[]>(queryKeys.myOrders, (prev) =>
+        prev?.map(o => (o.id === updated.id ? { ...o, rating: updated.rating } : o)) ?? [updated],
+      );
+      queryClient.invalidateQueries({ queryKey: queryKeys.restaurantsCatalog });
+    } catch (e: any) {
+      const message = e?.response?.data?.message;
+      Alert.alert(
+        'Не удалось оценить заказ',
+        typeof message === 'string' ? message : 'Попробуйте ещё раз',
+      );
+      refetch();
+    } finally {
+      setRatingId(null);
+    }
   };
 
   const errorMessage =
@@ -252,6 +273,40 @@ export default function OrdersScreen() {
                 <Text style={styles.total}>{item.total} ₽</Text>
               </View>
 
+              {!isTaxi && item.status === 'DELIVERED' && (
+                <View style={styles.ratingBlock}>
+                  <Text style={styles.ratingLabel}>
+                    {item.rating != null ? 'Ваша оценка' : 'Оцените ресторан'}
+                  </Text>
+                  <View style={styles.starsRow}>
+                    {[1, 2, 3, 4, 5].map(star => {
+                      const filled = item.rating != null && star <= item.rating;
+                      const disabled = item.rating != null || ratingId === item.id;
+                      return (
+                        <TouchableOpacity
+                          key={star}
+                          style={styles.starBtn}
+                          onPress={() => handleRate(item, star)}
+                          disabled={disabled}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Оценка ${star} из 5`}
+                          accessibilityState={{ disabled, selected: filled }}
+                        >
+                          <Ionicons
+                            name={filled ? 'star' : 'star-outline'}
+                            size={28}
+                            color={filled ? '#F59E0B' : COLORS.textSecondary}
+                          />
+                        </TouchableOpacity>
+                      );
+                    })}
+                    {ratingId === item.id && (
+                      <ActivityIndicator size="small" color={COLORS.primary} />
+                    )}
+                  </View>
+                </View>
+              )}
+
               {canCancel && (
                 <TouchableOpacity
                   style={[styles.cancelBtn, cancellingId === item.id && styles.cancelBtnDisabled]}
@@ -276,6 +331,13 @@ const styles = StyleSheet.create({
   list: { padding: 16, paddingBottom: 32, backgroundColor: COLORS.background, flexGrow: 1 },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 10, padding: 24 },
   count: { fontSize: 13, color: COLORS.textSecondary, marginBottom: 12 },
+  ratingBlock: {
+    marginTop: 10, paddingTop: 10,
+    borderTopWidth: 1, borderTopColor: COLORS.border,
+  },
+  ratingLabel: { fontSize: 13, fontWeight: '600', color: COLORS.textSecondary },
+  starsRow: { flexDirection: 'row', alignItems: 'center' },
+  starBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 
   card: {
     flexDirection: 'row', backgroundColor: COLORS.card, borderRadius: 16,

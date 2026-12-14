@@ -8,6 +8,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getRestaurantsCatalog, getRestaurantById } from '../services/restaurantService';
 import type { RestaurantCatalogItem } from '../types/api.types';
 import { COLORS, SPACING } from '../constants/theme';
+import { Ionicons } from '@expo/vector-icons';
 import { queryKeys } from '../query/keys';
 import RestaurantCatalogSkeleton from '../components/RestaurantCatalogSkeleton';
 import { getApiErrorMessage } from '../utils/apiError';
@@ -62,6 +63,25 @@ const RestaurantCard = memo(function RestaurantCard({
       </View>
       <View style={styles.cardBody}>
         <Text style={styles.cardTitle} numberOfLines={1}>{item.name}</Text>
+        <View
+          style={styles.ratingRow}
+          accessible
+          accessibilityLabel={
+            item.rating != null
+              ? `Рейтинг ${item.rating} из 5, оценок: ${item.ratingCount ?? 0}`
+              : 'Пока нет оценок'
+          }
+        >
+          {item.rating != null ? (
+            <>
+              <Ionicons name="star" size={13} color="#F59E0B" />
+              <Text style={styles.ratingValue}>{item.rating.toFixed(1)}</Text>
+              <Text style={styles.ratingCount}>· {item.ratingCount ?? 0}</Text>
+            </>
+          ) : (
+            <Text style={styles.ratingCount}>Пока нет оценок</Text>
+          )}
+        </View>
       </View>
     </TouchableOpacity>
   );
@@ -200,6 +220,9 @@ const styles = StyleSheet.create({
   countBadgeText: { color: '#fff', fontSize: 11, fontWeight: '600' },
   cardBody: { padding: 10, gap: 2 },
   cardTitle: { fontSize: 14, fontWeight: '600', color: COLORS.text },
+  ratingRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  ratingValue: { fontSize: 13, fontWeight: '700', color: COLORS.text },
+  ratingCount: { fontSize: 12, color: COLORS.textSecondary },
   emptyText: { fontSize: 16, color: COLORS.textSecondary },
   errorText: { color: COLORS.error },
   btn: { backgroundColor: COLORS.primary, paddingVertical: 10, paddingHorizontal: 20, borderRadius: 10 },

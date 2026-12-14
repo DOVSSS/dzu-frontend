@@ -54,6 +54,7 @@ export type Order = {
   destinationAddress?: string | null;
   comment?: string;
   createdAt: string;
+  rating?: number | null;
   items: OrderItem[];
   restaurants?: OrderRestaurant[];
   courierLat?: number | null;
@@ -77,6 +78,11 @@ export const createTaxiOrder = async (payload: CreateTaxiOrderPayload) => {
 // ← добавь этот метод
 export const getMyOrders = async (): Promise<Order[]> => {
   const response = await api.get('/orders/my-orders');
+  return response.data;
+};
+
+export const rateOrder = async (orderId: string, rating: number): Promise<Order> => {
+  const response = await api.post(`/orders/${orderId}/rate`, { rating });
   return response.data;
 };
 

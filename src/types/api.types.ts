@@ -39,6 +39,8 @@ export interface RestaurantCatalogItem {
   openTime?: string | null;
   closeTime?: string | null;
   isOpen?: boolean;
+  rating?: number | null;
+  ratingCount?: number;
   productCount: number;
 }
 
