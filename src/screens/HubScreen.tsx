@@ -68,8 +68,9 @@ export default function HubScreen() {
     }
     if (!section.route) return;
 
-    if (section.route === 'TaxiOrder') {
-      requireAuth(() => navigation.navigate('TaxiOrder'));
+    if (section.route === 'TaxiOrder' || section.route === 'CourierOrder') {
+      const route = section.route;
+      requireAuth(() => navigation.navigate(route));
       return;
     }
     navigation.navigate(section.route);

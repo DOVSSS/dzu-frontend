@@ -5,7 +5,9 @@ import {
 } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { getMyOrders, cancelOrder, rateOrder, Order } from '../services/orderService';
+import {
+  getMyOrders, cancelOrder, rateOrder, Order, COURIER_VEHICLE_LABELS,
+} from '../services/orderService';
 import { COLORS, STATUS_MAP } from '../constants/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { openInMaps } from '../utils/openInMaps';
@@ -15,6 +17,7 @@ const ORDERS_POLL_MS = 10_000;
 
 function orderTitle(order: Order): string {
   if (order.type === 'TAXI') return 'Такси';
+  if (order.type === 'COURIER') return 'Вызов курьера';
   const names = (order.restaurants ?? []).map(r => r.name).filter(Boolean);
   return names.length > 0 ? names.join(', ') : 'Заказ';
 }
@@ -155,7 +158,8 @@ export default function OrdersScreen() {
         </View>
       }
       renderItem={({ item }) => {
-        const isTaxi = item.type === 'TAXI';
+        const isCourierCall = item.type === 'COURIER';
+        const isTaxi = item.type === 'TAXI' || isCourierCall;
         const isPickup = item.type === 'PICKUP';
         const isDineIn = item.type === 'DINE_IN';
         const baseStatus = STATUS_MAP[item.status] ?? { label: item.status, color: COLORS.textMuted };
@@ -188,7 +192,11 @@ export default function OrdersScreen() {
                 <View style={styles.headerBadges}>
                   {isTaxi && (
                     <View style={styles.taxiBadge}>
-                      <Text style={styles.taxiBadgeText}>🚕 Такси</Text>
+                      <Text style={styles.taxiBadgeText}>
+                        {isCourierCall
+                          ? `📦 ${item.vehicleType ? COURIER_VEHICLE_LABELS[item.vehicleType] : 'Курьер'}`
+                          : '🚕 Такси'}
+                      </Text>
                     </View>
                   )}
                   {isPickup && (
@@ -270,7 +278,9 @@ export default function OrdersScreen() {
                     hour: '2-digit', minute: '2-digit',
                   })}
                 </Text>
-                <Text style={styles.total}>{item.total} ₽</Text>
+                <Text style={styles.total}>
+                  {isCourierCall && item.outOfVillage ? 'Договорная' : `${item.total} ₽`}
+                </Text>
               </View>
 
               {!isTaxi && item.status === 'DELIVERED' && (

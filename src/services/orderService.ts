@@ -6,7 +6,15 @@ export type CartItem = {
   quantity: number;
 };
 
-export type OrderType = 'FOOD' | 'TAXI' | 'PICKUP' | 'DINE_IN';
+export type OrderType = 'FOOD' | 'TAXI' | 'COURIER' | 'PICKUP' | 'DINE_IN';
+
+export type CourierVehicleType = 'CAR' | 'PICKUP' | 'TRUCK';
+
+export const COURIER_VEHICLE_LABELS: Record<CourierVehicleType, string> = {
+  CAR: 'Легковая',
+  PICKUP: 'Пикап',
+  TRUCK: 'Бортовая',
+};
 
 export type CreateOrderPayload = {
   items: CartItem[];
@@ -26,6 +34,16 @@ export type CreateTaxiOrderPayload = {
   deliveryLng?: number;
   destinationLat?: number;
   destinationLng?: number;
+};
+
+export type CreateCourierOrderPayload = {
+  vehicleType: CourierVehicleType;
+  outOfVillage: boolean;
+  deliveryAddress: string;
+  destinationAddress: string;
+  comment: string;
+  deliveryLat?: number;
+  deliveryLng?: number;
 };
 
 export type OrderItem = {
@@ -52,6 +70,8 @@ export type Order = {
   total: number;
   deliveryAddress?: string;
   destinationAddress?: string | null;
+  vehicleType?: CourierVehicleType | null;
+  outOfVillage?: boolean;
   comment?: string;
   createdAt: string;
   rating?: number | null;
@@ -72,6 +92,11 @@ export const createOrder = async (payload: CreateOrderPayload) => {
 
 export const createTaxiOrder = async (payload: CreateTaxiOrderPayload) => {
   const response = await api.post('/orders/taxi', payload);
+  return response.data;
+};
+
+export const createCourierOrder = async (payload: CreateCourierOrderPayload) => {
+  const response = await api.post('/orders/courier', payload);
   return response.data;
 };
 

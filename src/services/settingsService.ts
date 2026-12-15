@@ -4,6 +4,8 @@ export interface Settings {
   deliveryFee: number;
   serviceFee: number;
   taxiFee: number;
+  courierPickupFee?: number;
+  courierTruckFee?: number;
   taxiOpenTime?: string | null;
   taxiCloseTime?: string | null;
   taxiIsOpen?: boolean;

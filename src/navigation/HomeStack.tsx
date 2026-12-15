@@ -4,6 +4,7 @@ import HubScreen from '../screens/HubScreen';
 import FoodScreen from '../screens/FoodScreen';
 import RestaurantScreen from '../screens/RestaurantScreen';
 import TaxiOrderScreen from '../screens/TaxiOrderScreen';
+import CourierOrderScreen from '../screens/CourierOrderScreen';
 import { COLORS } from '../constants/theme';
 
 export type HomeStackParamList = {
@@ -11,6 +12,7 @@ export type HomeStackParamList = {
   Food: undefined;
   Restaurant: { restaurantId: string; name: string };
   TaxiOrder: undefined;
+  CourierOrder: undefined;
 };
 
 const Stack = createNativeStackNavigator<HomeStackParamList>();
@@ -46,6 +48,11 @@ export default function HomeStack() {
         name="TaxiOrder"
         component={TaxiOrderScreen}
         options={{ title: 'Заказать такси' }}
+      />
+      <Stack.Screen
+        name="CourierOrder"
+        component={CourierOrderScreen}
+        options={{ title: 'Вызвать курьера' }}
       />
     </Stack.Navigator>
   );
