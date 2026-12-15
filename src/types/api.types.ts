@@ -25,6 +25,7 @@ export interface Restaurant {
   openTime?: string | null;
   closeTime?: string | null;
   isOpen?: boolean;
+  section?: 'FOOD' | 'BEAUTY';
   products: Product[];
 }
 

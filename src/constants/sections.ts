@@ -28,7 +28,7 @@ export type SectionColors = {
 
 export type SectionLayout = 'hero' | 'full' | 'half';
 
-export type SectionRoute = 'Food' | 'TaxiOrder' | 'CourierOrder';
+export type SectionRoute = 'Food' | 'Beauty' | 'TaxiOrder' | 'CourierOrder';
 
 export type SectionConfig = {
   id: string;
@@ -124,8 +124,10 @@ export const SECTIONS: SectionConfig[] = [
     art: Sparkles,
     artSecondary: Flower2,
     colors: { ...SECTION_COLORS.beauty, title: TITLE, subtitle: SUBTITLE },
-    available: false,
+    available: true,
+    route: 'Beauty',
     layout: 'full',
     height: SECTION_TILE.fullHeight,
+    isNew: true,
   },
 ];

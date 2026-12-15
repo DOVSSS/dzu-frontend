@@ -2,8 +2,12 @@
 import { api } from './api';
 import { Restaurant, RestaurantCatalogItem } from '../types/api.types';
 
-export const getRestaurantsCatalog = async (): Promise<RestaurantCatalogItem[]> => {
-  const response = await api.get('/restaurants/catalog');
+export type CatalogSection = 'FOOD' | 'BEAUTY';
+
+export const getRestaurantsCatalog = async (
+  section: CatalogSection = 'FOOD',
+): Promise<RestaurantCatalogItem[]> => {
+  const response = await api.get('/restaurants/catalog', { params: { section } });
   return response.data;
 };
 

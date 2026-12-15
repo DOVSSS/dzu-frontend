@@ -10,6 +10,7 @@ import { COLORS } from '../constants/theme';
 export type HomeStackParamList = {
   Hub: undefined;
   Food: undefined;
+  Beauty: { section: 'BEAUTY' };
   Restaurant: { restaurantId: string; name: string };
   TaxiOrder: undefined;
   CourierOrder: undefined;
@@ -38,6 +39,12 @@ export default function HomeStack() {
         name="Food"
         component={FoodScreen}
         options={{ title: 'Еда' }}
+      />
+      <Stack.Screen
+        name="Beauty"
+        component={FoodScreen}
+        initialParams={{ section: 'BEAUTY' }}
+        options={{ title: 'Красота и здоровье' }}
       />
       <Stack.Screen
         name="Restaurant"

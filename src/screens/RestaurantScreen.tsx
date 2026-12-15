@@ -373,6 +373,8 @@ export default function RestaurantScreen({ route }: Props) {
     );
   }
 
+  const isShop = restaurantData.section === 'BEAUTY';
+
   return (
     <View style={styles.container}>
       <View style={styles.menuStickyHeader}>
@@ -384,18 +386,20 @@ export default function RestaurantScreen({ route }: Props) {
                 style={styles.mapPin}
                 onPress={() => openInMaps(restaurantData.lat!, restaurantData.lng!, restaurantData.name)}
                 accessibilityRole="button"
-                accessibilityLabel={`Ресторан ${restaurantData.name} на карте`}
+                accessibilityLabel={`${isShop ? 'Магазин' : 'Ресторан'} ${restaurantData.name} на карте`}
               >
                 <Ionicons name="location" size={22} color={COLORS.primary} />
               </TouchableOpacity>
             )}
           </View>
-          <Text style={styles.subheader}>{products.length} позиций в меню</Text>
+          <Text style={styles.subheader}>
+            {products.length} {isShop ? 'товаров' : 'позиций в меню'}
+          </Text>
         </View>
 
         {!isOpen && (
           <View style={styles.closedBanner}>
-            <Text style={styles.closedBannerTitle}>Ресторан закрыт</Text>
+            <Text style={styles.closedBannerTitle}>{isShop ? 'Магазин закрыт' : 'Ресторан закрыт'}</Text>
             {restaurantData.openTime ? (
               <Text style={styles.closedBannerSubtitle}>
                 Откроется в {restaurantData.openTime}
@@ -452,9 +456,11 @@ export default function RestaurantScreen({ route }: Props) {
         ListEmptyComponent={
           menuIsEmpty ? (
             <View style={styles.centered}>
-              <Text style={styles.emptyIcon}>🍽️</Text>
+              <Text style={styles.emptyIcon}>{isShop ? '🛍️' : '🍽️'}</Text>
               <Text style={styles.emptyText}>
-                {selectedCategory ? 'Нет блюд в этой категории' : 'Меню пусто'}
+                {isShop
+                  ? (selectedCategory ? 'Нет товаров в этой категории' : 'Товаров пока нет')
+                  : (selectedCategory ? 'Нет блюд в этой категории' : 'Меню пусто')}
               </Text>
             </View>
           ) : null

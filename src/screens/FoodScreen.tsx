@@ -5,7 +5,11 @@ import {
 } from 'react-native';
 import CachedRemoteImage from '../components/CachedRemoteImage';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { getRestaurantsCatalog, getRestaurantById } from '../services/restaurantService';
+import {
+  getRestaurantsCatalog,
+  getRestaurantById,
+  type CatalogSection,
+} from '../services/restaurantService';
 import type { RestaurantCatalogItem } from '../types/api.types';
 import { COLORS, SPACING } from '../constants/theme';
 import { Ionicons } from '@expo/vector-icons';
@@ -19,8 +23,29 @@ const CARD_WIDTH = SCREEN_WIDTH - LIST_PADDING * 2;
 const CARD_IMAGE_HEIGHT = CARD_WIDTH / 2.8;
 const RESTAURANT_THUMB_WIDTH = Math.ceil(CARD_WIDTH * 2);
 
+const SECTION_TEXT: Record<CatalogSection, {
+  items: string;
+  places: string;
+  notFound: string;
+  loadError: string;
+}> = {
+  FOOD: {
+    items: 'блюд',
+    places: 'ресторанов рядом',
+    notFound: 'Рестораны не найдены',
+    loadError: 'Не удалось загрузить рестораны',
+  },
+  BEAUTY: {
+    items: 'товаров',
+    places: 'магазинов рядом',
+    notFound: 'Магазины пока не добавлены',
+    loadError: 'Не удалось загрузить магазины',
+  },
+};
+
 type RestaurantCardProps = {
   item: RestaurantCatalogItem;
+  itemsLabel: string;
   cardWidth: number;
   onPress: (item: RestaurantCatalogItem) => void;
   onPressIn: (id: string) => void;
@@ -28,6 +53,7 @@ type RestaurantCardProps = {
 
 const RestaurantCard = memo(function RestaurantCard({
   item,
+  itemsLabel,
   cardWidth,
   onPress,
   onPressIn,
@@ -58,7 +84,7 @@ const RestaurantCard = memo(function RestaurantCard({
           </View>
         )}
         <View style={styles.countBadge}>
-          <Text style={styles.countBadgeText}>{item.productCount} блюд</Text>
+          <Text style={styles.countBadgeText}>{item.productCount} {itemsLabel}</Text>
         </View>
       </View>
       <View style={styles.cardBody}>
@@ -87,8 +113,10 @@ const RestaurantCard = memo(function RestaurantCard({
   );
 });
 
-export default function FoodScreen({ navigation }: any) {
+export default function FoodScreen({ navigation, route }: any) {
   const queryClient = useQueryClient();
+  const section: CatalogSection = route?.params?.section === 'BEAUTY' ? 'BEAUTY' : 'FOOD';
+  const text = SECTION_TEXT[section];
 
   const {
     data: restaurants = [],
@@ -97,8 +125,8 @@ export default function FoodScreen({ navigation }: any) {
     error,
     refetch,
   } = useQuery({
-    queryKey: queryKeys.restaurantsCatalog,
-    queryFn: getRestaurantsCatalog,
+    queryKey: queryKeys.restaurantsCatalogSection(section),
+    queryFn: () => getRestaurantsCatalog(section),
     staleTime: 5 * 60_000,
     retry: 2,
     retryDelay: (attempt) => Math.min(1500 * 2 ** attempt, 8000),
@@ -126,17 +154,18 @@ export default function FoodScreen({ navigation }: any) {
     ({ item }: { item: RestaurantCatalogItem }) => (
       <RestaurantCard
         item={item}
+        itemsLabel={text.items}
         cardWidth={CARD_WIDTH}
         onPress={openRestaurant}
         onPressIn={prefetchRestaurant}
       />
     ),
-    [openRestaurant, prefetchRestaurant],
+    [openRestaurant, prefetchRestaurant, text.items],
   );
 
   const keyExtractor = useCallback((item: RestaurantCatalogItem) => item.id, []);
 
-  const errorMessage = getApiErrorMessage(error, 'Не удалось загрузить рестораны');
+  const errorMessage = getApiErrorMessage(error, text.loadError);
 
   if (isLoading && restaurants.length === 0) {
     return (
@@ -175,12 +204,12 @@ export default function FoodScreen({ navigation }: any) {
         removeClippedSubviews
         ListHeaderComponent={
           <Text style={styles.sectionTitle}>
-            {restaurants.length} ресторанов рядом
+            {restaurants.length} {text.places}
           </Text>
         }
         ListEmptyComponent={
           <View style={styles.centered}>
-            <Text style={styles.emptyText}>Рестораны не найдены</Text>
+            <Text style={styles.emptyText}>{text.notFound}</Text>
           </View>
         }
       />
