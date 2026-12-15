@@ -3,11 +3,16 @@ import {
   View, Text, StyleSheet, TextInput, TouchableOpacity,
   ActivityIndicator, Alert, ScrollView,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
+import { useMyVillage } from '../hooks/useMyVillage';
+import VillagePickerModal from '../components/VillagePickerModal';
 import { COLORS } from '../constants/theme';
 
 export default function ProfileScreen({ navigation }: any) {
   const { user, updateUser, deleteAccount, logout } = useAuth();
+  const { villageId, villageName, setVillage } = useMyVillage();
+  const [villagePickerOpen, setVillagePickerOpen] = useState(false);
   const [name, setName] = useState(user?.name ?? '');
   const [phone, setPhone] = useState(user?.phone ?? '');
   const [address, setAddress] = useState(user?.address ?? '');
@@ -84,6 +89,21 @@ const handleDeleteAccount = () => {
         keyboardType="phone-pad"
       />
 
+      <Text style={styles.label}>Село</Text>
+      <TouchableOpacity style={[styles.input, styles.selectRow]} onPress={() => setVillagePickerOpen(true)}>
+        <Text style={villageName ? styles.selectText : styles.selectPlaceholder}>
+          {villageName ?? 'Выберите село'}
+        </Text>
+        <Ionicons name="chevron-forward" size={18} color={COLORS.textMuted} />
+      </TouchableOpacity>
+      <VillagePickerModal
+        visible={villagePickerOpen}
+        selectedId={villageId}
+        onSelect={setVillage}
+        onClose={() => setVillagePickerOpen(false)}
+        subtitle="От села зависит стоимость доставки"
+      />
+
       <Text style={styles.label}>Адрес доставки</Text>
       <TextInput
         style={[styles.input, styles.inputMultiline]}
@@ -135,6 +155,9 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: COLORS.border,
   },
   inputMultiline: { height: 90, textAlignVertical: 'top' },
+  selectRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  selectText: { fontSize: 15, color: COLORS.text },
+  selectPlaceholder: { fontSize: 15, color: COLORS.textMuted },
   btn: {
     backgroundColor: COLORS.primary, borderRadius: 12,
     paddingVertical: 14, alignItems: 'center', marginTop: 24,

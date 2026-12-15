@@ -11,6 +11,7 @@ import RootNavigator from './src/navigation/RootNavigator';
 import { navigationRef } from './src/navigation/rootNavigation';
 import { queryClient } from './src/query/queryClient';
 import CartFab from './src/components/CartFab';
+import VillagePrompt from './src/components/VillagePrompt';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -36,6 +37,7 @@ export default function App() {
               <View style={styles.root}>
                 <RootNavigator />
                 <CartFab />
+                <VillagePrompt />
               </View>
             </NavigationContainer>
           </CartProvider>

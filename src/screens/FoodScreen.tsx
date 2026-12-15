@@ -14,6 +14,7 @@ import type { RestaurantCatalogItem } from '../types/api.types';
 import { COLORS, SPACING } from '../constants/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { queryKeys } from '../query/keys';
+import { useMyVillage } from '../hooks/useMyVillage';
 import RestaurantCatalogSkeleton from '../components/RestaurantCatalogSkeleton';
 import { getApiErrorMessage } from '../utils/apiError';
 
@@ -117,6 +118,7 @@ export default function FoodScreen({ navigation, route }: any) {
   const queryClient = useQueryClient();
   const section: CatalogSection = route?.params?.section === 'BEAUTY' ? 'BEAUTY' : 'FOOD';
   const text = SECTION_TEXT[section];
+  const { villageId } = useMyVillage();
 
   const {
     data: restaurants = [],
@@ -125,8 +127,8 @@ export default function FoodScreen({ navigation, route }: any) {
     error,
     refetch,
   } = useQuery({
-    queryKey: queryKeys.restaurantsCatalogSection(section),
-    queryFn: () => getRestaurantsCatalog(section),
+    queryKey: [...queryKeys.restaurantsCatalogSection(section), villageId ?? ''],
+    queryFn: () => getRestaurantsCatalog(section, villageId),
     staleTime: 5 * 60_000,
     retry: 2,
     retryDelay: (attempt) => Math.min(1500 * 2 ** attempt, 8000),

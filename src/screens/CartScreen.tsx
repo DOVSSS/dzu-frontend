@@ -18,6 +18,7 @@ import { useAuth } from '../context/AuthContext';
 import { createOrder } from '../services/orderService';
 import { getRestaurantById } from '../services/restaurantService';
 import { getSettings } from '../services/settingsService';
+import { getDeliveryFee } from '../services/villageService';
 import { queryKeys } from '../query/keys';
 import { COLORS } from '../constants/theme';
 
@@ -97,8 +98,17 @@ export default function CartScreen() {
     staleTime: 60_000,
   });
 
+  const { data: deliveryQuote } = useQuery({
+    queryKey: queryKeys.deliveryFee(restaurantId ?? '', user?.id ?? ''),
+    queryFn: () => getDeliveryFee(restaurantId!),
+    enabled: !!restaurantId && !!user,
+    staleTime: 60_000,
+  });
+
   const isSelfService = fulfillment !== 'delivery';
-  const deliveryFee = isSelfService ? 0 : (settings?.deliveryFee ?? 0);
+  const deliveryFee = isSelfService
+    ? 0
+    : (deliveryQuote?.deliveryFee ?? settings?.deliveryFee ?? 0);
   const serviceFee = settings?.serviceFee ?? 0;
   const totalPrice = subtotal + deliveryFee + serviceFee;
   const isOpen = restaurant?.isOpen !== false;

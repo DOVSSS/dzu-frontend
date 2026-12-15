@@ -6,8 +6,11 @@ export type CatalogSection = 'FOOD' | 'BEAUTY';
 
 export const getRestaurantsCatalog = async (
   section: CatalogSection = 'FOOD',
+  villageId?: string | null,
 ): Promise<RestaurantCatalogItem[]> => {
-  const response = await api.get('/restaurants/catalog', { params: { section } });
+  const response = await api.get('/restaurants/catalog', {
+    params: { section, ...(villageId ? { villageId } : {}) },
+  });
   return response.data;
 };
 
