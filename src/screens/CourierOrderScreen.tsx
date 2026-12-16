@@ -25,10 +25,12 @@ const DEFAULT_SETTINGS: Settings = {
   courierTruckFee: 500,
 };
 
+/** Цена по селу вместе с сервисным сбором — клиенту показывается одной суммой. */
 function villagePriceFor(type: CourierVehicleType, settings: Settings): number {
-  if (type === 'PICKUP') return settings.courierPickupFee ?? DEFAULT_SETTINGS.courierPickupFee!;
-  if (type === 'TRUCK') return settings.courierTruckFee ?? DEFAULT_SETTINGS.courierTruckFee!;
-  return settings.taxiFee ?? DEFAULT_SETTINGS.taxiFee;
+  const serviceFee = settings.serviceFee ?? DEFAULT_SETTINGS.serviceFee;
+  if (type === 'PICKUP') return (settings.courierPickupFee ?? DEFAULT_SETTINGS.courierPickupFee!) + serviceFee;
+  if (type === 'TRUCK') return (settings.courierTruckFee ?? DEFAULT_SETTINGS.courierTruckFee!) + serviceFee;
+  return (settings.taxiFee ?? DEFAULT_SETTINGS.taxiFee) + serviceFee;
 }
 
 const VEHICLES: { type: CourierVehicleType; icon: LucideIcon; hint: string }[] = [

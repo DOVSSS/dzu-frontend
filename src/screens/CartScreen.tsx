@@ -105,6 +105,12 @@ export default function CartScreen() {
     staleTime: 60_000,
   });
 
+  const isBeauty = restaurant?.section === 'BEAUTY';
+
+  useEffect(() => {
+    if (isBeauty) setFulfillment('delivery');
+  }, [isBeauty]);
+
   const isSelfService = fulfillment !== 'delivery';
   const deliveryFee = isSelfService
     ? 0
@@ -244,7 +250,7 @@ export default function CartScreen() {
         )}
         ListFooterComponent={
           <View style={styles.footer}>
-            <View style={styles.modeSwitch}>
+            {!isBeauty && <View style={styles.modeSwitch}>
               {([
                 { mode: 'delivery' as const, label: 'Доставка', icon: 'bicycle-outline' },
                 { mode: 'pickup' as const, label: 'Самовывоз', icon: 'walk-outline' },
@@ -270,7 +276,7 @@ export default function CartScreen() {
                   </TouchableOpacity>
                 );
               })}
-            </View>
+            </View>}
 
             {fulfillment === 'pickup' ? (
               <View style={styles.pickupNote}>
@@ -321,12 +327,16 @@ export default function CartScreen() {
                       ? 'Доставка (в зал)'
                       : 'Доставка'}
                 </Text>
-                <Text style={styles.summaryValue}>{deliveryFee} ₽</Text>
+                <Text style={styles.summaryValue}>
+                  {isSelfService ? deliveryFee : deliveryFee + serviceFee} ₽
+                </Text>
               </View>
-              <View style={styles.summaryRow}>
-                <Text style={styles.summaryLabel}>Сервисный сбор</Text>
-                <Text style={styles.summaryValue}>{serviceFee} ₽</Text>
-              </View>
+              {isSelfService && (
+                <View style={styles.summaryRow}>
+                  <Text style={styles.summaryLabel}>Сервисный сбор</Text>
+                  <Text style={styles.summaryValue}>{serviceFee} ₽</Text>
+                </View>
+              )}
               <View style={[styles.summaryRow, styles.summaryTotal]}>
                 <Text style={styles.totalLabel}>Итого</Text>
                 <Text style={styles.totalValue}>{totalPrice} ₽</Text>

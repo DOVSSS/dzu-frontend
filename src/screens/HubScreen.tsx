@@ -56,7 +56,8 @@ function buildRows(sections: SectionConfig[]): Row[] {
 export default function HubScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
-  const { requireAuth } = useAuth();
+  const { requireAuth, user } = useAuth();
+  const userName = user?.name?.trim();
   const [soonVisible, setSoonVisible] = useState(false);
 
   const rows = useMemo(() => buildRows(SECTIONS), []);
@@ -87,7 +88,8 @@ export default function HubScreen() {
         contentContainerStyle={[styles.content, { paddingBottom: bottomPad }]}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.heading}>Кхи х1у оьш хьун ?</Text>
+        <Text style={styles.heading}>{userName ? `Добро пожаловать, ${userName}` : 'Добро пожаловать'}
+        </Text>
         <View style={styles.headingUnderline} />
 
         <View style={styles.grid}>

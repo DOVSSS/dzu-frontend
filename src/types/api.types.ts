@@ -43,6 +43,7 @@ export interface RestaurantCatalogItem {
   rating?: number | null;
   ratingCount?: number;
   productCount: number;
+  villageId?: string | null;
 }
 
 

@@ -1,4 +1,4 @@
-import React, { useCallback, memo } from 'react';
+import React, { useCallback, useMemo, memo } from 'react';
 import {
   View, Text, FlatList, TouchableOpacity,
   StyleSheet, Dimensions, StatusBar,
@@ -15,6 +15,7 @@ import { COLORS, SPACING } from '../constants/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { queryKeys } from '../query/keys';
 import { useMyVillage } from '../hooks/useMyVillage';
+import { getVillages, type Village } from '../services/villageService';
 import RestaurantCatalogSkeleton from '../components/RestaurantCatalogSkeleton';
 import { getApiErrorMessage } from '../utils/apiError';
 
@@ -43,6 +44,45 @@ const SECTION_TEXT: Record<CatalogSection, {
     loadError: 'Не удалось загрузить магазины',
   },
 };
+
+type CatalogRow =
+  | { kind: 'header'; key: string; title: string }
+  | { kind: 'restaurant'; key: string; item: RestaurantCatalogItem };
+
+/** Рестораны своего села, затем другие сёла по порядку из админки, затем без села. */
+function groupByVillage(
+  restaurants: RestaurantCatalogItem[],
+  villages: Village[],
+  myVillageId: string | null,
+): CatalogRow[] {
+  const toRow = (item: RestaurantCatalogItem): CatalogRow => ({ kind: 'restaurant', key: item.id, item });
+  if (!restaurants.some(r => r.villageId)) return restaurants.map(toRow);
+
+  const byVillage = new Map<string | null, RestaurantCatalogItem[]>();
+  for (const r of restaurants) {
+    const id = r.villageId ?? null;
+    byVillage.set(id, [...(byVillage.get(id) ?? []), r]);
+  }
+
+  const names = new Map(villages.map(v => [v.id, v.name]));
+  const order: (string | null)[] = [
+    ...(myVillageId && byVillage.has(myVillageId) ? [myVillageId] : []),
+    ...villages.map(v => v.id).filter(id => id !== myVillageId && byVillage.has(id)),
+    ...[...byVillage.keys()].filter(
+      id => id !== null && id !== myVillageId && !names.has(id),
+    ),
+    ...(byVillage.has(null) ? [null] : []),
+  ];
+
+  return order.flatMap(id => {
+    const name = id ? names.get(id) ?? 'Другое село' : 'Другие';
+    const title = id && id === myVillageId ? `Ваше село · ${name}` : name;
+    return [
+      { kind: 'header' as const, key: `header-${id ?? 'none'}`, title },
+      ...(byVillage.get(id) ?? []).map(toRow),
+    ];
+  });
+}
 
 type RestaurantCardProps = {
   item: RestaurantCatalogItem;
@@ -134,6 +174,17 @@ export default function FoodScreen({ navigation, route }: any) {
     retryDelay: (attempt) => Math.min(1500 * 2 ** attempt, 8000),
   });
 
+  const { data: villages = [] } = useQuery({
+    queryKey: queryKeys.villages,
+    queryFn: getVillages,
+    staleTime: 10 * 60_000,
+  });
+
+  const rows = useMemo(
+    () => groupByVillage(restaurants, villages, villageId),
+    [restaurants, villages, villageId],
+  );
+
   const prefetchRestaurant = useCallback(
     (id: string) => {
       queryClient.prefetchQuery({
@@ -153,19 +204,25 @@ export default function FoodScreen({ navigation, route }: any) {
   );
 
   const renderItem = useCallback(
-    ({ item }: { item: RestaurantCatalogItem }) => (
-      <RestaurantCard
-        item={item}
-        itemsLabel={text.items}
-        cardWidth={CARD_WIDTH}
-        onPress={openRestaurant}
-        onPressIn={prefetchRestaurant}
-      />
-    ),
+    ({ item: row }: { item: CatalogRow }) =>
+      row.kind === 'header' ? (
+        <View style={styles.villageHeader}>
+          <Ionicons name="location-outline" size={16} color={COLORS.text} />
+          <Text style={styles.villageHeaderText}>{row.title}</Text>
+        </View>
+      ) : (
+        <RestaurantCard
+          item={row.item}
+          itemsLabel={text.items}
+          cardWidth={CARD_WIDTH}
+          onPress={openRestaurant}
+          onPressIn={prefetchRestaurant}
+        />
+      ),
     [openRestaurant, prefetchRestaurant, text.items],
   );
 
-  const keyExtractor = useCallback((item: RestaurantCatalogItem) => item.id, []);
+  const keyExtractor = useCallback((row: CatalogRow) => row.key, []);
 
   const errorMessage = getApiErrorMessage(error, text.loadError);
 
@@ -196,7 +253,7 @@ export default function FoodScreen({ navigation, route }: any) {
     <View style={styles.container}>
       <StatusBar barStyle="dark-content" />
       <FlatList
-        data={restaurants}
+        data={rows}
         keyExtractor={keyExtractor}
         renderItem={renderItem}
         contentContainerStyle={styles.list}
@@ -224,6 +281,11 @@ const styles = StyleSheet.create({
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 12 },
   list: { padding: LIST_PADDING, paddingBottom: 100 },
   sectionTitle: { fontSize: 14, color: COLORS.textSecondary, marginBottom: 14 },
+  villageHeader: {
+    flexDirection: 'row', alignItems: 'center', gap: 6,
+    marginTop: 8, marginBottom: 10,
+  },
+  villageHeaderText: { fontSize: 17, fontWeight: '700', color: COLORS.text },
   card: {
     backgroundColor: COLORS.card, borderRadius: 16, overflow: 'hidden',
     marginBottom: 12,

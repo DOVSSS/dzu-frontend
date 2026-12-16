@@ -34,7 +34,8 @@ export default function TaxiOrderScreen({ navigation }: { navigation: { goBack: 
     setPickupAddress((current) => (current === '' ? user.address! : current));
   }, [user?.address]);
 
-  const tripPrice = settings.taxiFee ?? DEFAULT_SETTINGS.taxiFee;
+  const tripPrice =
+    (settings.taxiFee ?? DEFAULT_SETTINGS.taxiFee) + (settings.serviceFee ?? DEFAULT_SETTINGS.serviceFee);
   const taxiAvailable = settings.taxiIsOpen !== false;
   const taxiSchedule =
     settings.taxiOpenTime && settings.taxiCloseTime
