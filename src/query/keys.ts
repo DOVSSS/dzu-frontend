@@ -4,6 +4,7 @@ export const queryKeys = {
   restaurant: (id: string) => ['restaurants', id] as const,
   settings: ['settings'] as const,
   myOrders: ['orders', 'my'] as const,
+  myContest: (userId: string) => ['contest', 'me', userId] as const,
   villages: ['villages'] as const,
   myVillage: (userId: string) => ['villages', 'my', userId] as const,
   deliveryFeeAll: ['deliveryFee'] as const,

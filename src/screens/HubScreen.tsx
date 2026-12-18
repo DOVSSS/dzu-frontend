@@ -10,8 +10,12 @@ import {
   Pressable,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useQuery } from '@tanstack/react-query';
 import HomeHeader from '../components/HomeHeader';
+import ContestBanner from '../components/ContestBanner';
+import { getMyContestProgress } from '../services/contestService';
+import { queryKeys } from '../query/keys';
 import SectionTile from '../components/SectionTile';
 import { SECTIONS, type SectionConfig } from '../constants/sections';
 import {
@@ -62,6 +66,18 @@ export default function HubScreen() {
 
   const rows = useMemo(() => buildRows(SECTIONS), []);
 
+  const { data: contest, refetch: refetchContest } = useQuery({
+    queryKey: queryKeys.myContest(user?.id ?? ''),
+    queryFn: getMyContestProgress,
+    enabled: !!user?.id,
+  });
+
+  useFocusEffect(
+    useCallback(() => {
+      if (user?.id) refetchContest();
+    }, [user?.id, refetchContest]),
+  );
+
   const openSection = useCallback((section: SectionConfig) => {
     if (!section.available) {
       setSoonVisible(true);
@@ -91,6 +107,8 @@ export default function HubScreen() {
         <Text style={styles.heading}>{userName ? `Добро пожаловать, ${userName}` : 'Добро пожаловать'}
         </Text>
         <View style={styles.headingUnderline} />
+
+        {contest && <ContestBanner contest={contest} />}
 
         <View style={styles.grid}>
           {rows.map((row, index) => {
@@ -149,18 +167,18 @@ const styles = StyleSheet.create({
     paddingTop: 8,
   },
   heading: {
-    fontSize: 28,
-    lineHeight: 34,
-    fontWeight: '800',
+    fontSize: 18,
+    lineHeight: 23,
+    fontWeight: '700',
     color: SECTION_COLORS.title,
   },
   headingUnderline: {
-    width: 96,
-    height: 4,
+    width: 48,
+    height: 3,
     borderRadius: 2,
     backgroundColor: COLORS.primary,
-    marginTop: 6,
-    marginBottom: 18,
+    marginTop: 4,
+    marginBottom: 12,
   },
   grid: {
     gap: SECTION_TILE.gap,
